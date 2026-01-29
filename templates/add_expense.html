@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h2 class="mb-0"><i class="fas fa-minus-circle"></i> Add Expense</h2>
+                </div>
+                <div class="card-body">
+                    {% if message %}
+                        <div class="alert alert-success">{{ message }}</div>
+                    {% endif %}
+                    <form method="post" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label for="category" class="form-label"><i class="fas fa-list"></i> Expense Category</label>
+                            <select class="form-control" id="category" name="category" required>
+                                <option value="">Select Category</option>
+                                <option value="Rent">Rent</option>
+                                <option value="Groceries">Groceries</option>
+                                <option value="Utilities">Utilities</option>
+                                <option value="Transportation">Transportation</option>
+                                <option value="Entertainment">Entertainment</option>
+                                <option value="Healthcare">Healthcare</option>
+                                <option value="Dining Out">Dining Out</option>
+                                <option value="Shopping">Shopping</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="amount" class="form-label"><i class="fas fa-dollar-sign"></i> Amount</label>
+                            <input type="number" step="0.01" class="form-control" id="amount" name="amount" required placeholder="0.00">
+                        </div>
+                        <div class="mb-3">
+                            <label for="date" class="form-label"><i class="fas fa-calendar"></i> Date</label>
+                            <input type="date" class="form-control" id="date" name="date" required value="{{ request.form.date or today }}">
+                        </div>
+                        <div class="mb-3">
+                            <label for="receipt" class="form-label"><i class="fas fa-camera"></i> Receipt Photo (optional)</label>
+                            <input type="file" class="form-control" id="receipt" name="receipt" accept="image/*">
+                        </div>
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="is_shared" name="is_shared">
+                            <label class="form-check-label" for="is_shared"><i class="fas fa-users"></i> Shared Expense</label>
+                        </div>
+                        <div class="mb-3" id="shared_with_div" style="display: none;">
+                            <label for="shared_with" class="form-label"><i class="fas fa-user-friends"></i> Shared With</label>
+                            <input type="text" class="form-control" id="shared_with" name="shared_with" placeholder="e.g., John, Mary">
+                        </div>
+                        <button type="submit" class="btn btn-danger w-100"><i class="fas fa-save"></i> Add Expense</button>
+                    </form>
+
+                    <script>
+                    document.getElementById('is_shared').addEventListener('change', function() {
+                        var div = document.getElementById('shared_with_div');
+                        if (this.checked) {
+                            div.style.display = 'block';
+                        } else {
+                            div.style.display = 'none';
+                        }
+                    });
+                    </script>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

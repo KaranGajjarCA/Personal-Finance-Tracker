@@ -1,79 +1,60 @@
-import matplotlib.pyplot as plt
 from database import get_connection
 
-def bar_chart_expense():
+def bar_chart_expense(user_id):
     conn = get_connection()
     cursor = conn.cursor()
-    
-    cursor.execute("SELECT category, SUM(amount) FROM transactions WHERE type = 'Expense' GROUP BY category")
+
+    cursor.execute("SELECT category, SUM(amount) FROM transactions WHERE type = 'Expense' AND user_id = ? GROUP BY category", (user_id,))
     rows = cursor.fetchall()
     conn.close()
-    
+
     if rows:
         categories = [row[0] for row in rows]
         amounts = [row[1] for row in rows]
-        
-        plt.bar(categories, amounts)
-        plt.xlabel('Category')
-        plt.ylabel('Amount')
-        plt.title('Spending by Category')
-        plt.xticks(rotation=45)
-        plt.tight_layout()
-        plt.show()
+        return {"categories": categories, "amounts": amounts}
     else:
-        print("No expenses recorded yet.")
+        return {"error": "No expenses recorded yet."}
 
-def pie_chart_expense():
+def pie_chart_expense(user_id):
     conn = get_connection()
     cursor = conn.cursor()
-    
-    cursor.execute("SELECT category, SUM(amount) FROM transactions WHERE type = 'Expense' GROUP BY category")
+
+    cursor.execute("SELECT category, SUM(amount) FROM transactions WHERE type = 'Expense' AND user_id = ? GROUP BY category", (user_id,))
     rows = cursor.fetchall()
     conn.close()
-    
+
     if rows:
         categories = [row[0] for row in rows]
         amounts = [row[1] for row in rows]
-        
-        plt.pie(amounts, labels=categories, autopct='%1.1f%%', startangle=90)
-        plt.title('Spending by Category')
-        plt.tight_layout()
-        plt.show()
+        return {"categories": categories, "amounts": amounts}
     else:
-        print("No expenses recorded yet.")
+        return {"error": "No expenses recorded yet."}
 
-def line_chart_expense_over_time():
+def line_chart_expense_over_time(user_id):
     conn = get_connection()
     cursor = conn.cursor()
-    
-    cursor.execute("SELECT date, SUM(amount) FROM transactions WHERE type = 'Expense' GROUP BY date")
+
+    cursor.execute("SELECT date, SUM(amount) FROM transactions WHERE type = 'Expense' AND user_id = ? GROUP BY date", (user_id,))
     rows = cursor.fetchall()
     conn.close()
-    
+
     if rows:
         dates = [row[0] for row in rows]
         amounts = [row[1] for row in rows]
-        
-        plt.plot(dates, amounts, marker='o')
-        plt.xlabel('Date')
-        plt.ylabel('Amount')
-        plt.title('Expenses Over Time')
-        plt.xticks(rotation=45)
-        plt.tight_layout()
-        plt.show()
+        return {"dates": dates, "amounts": amounts}
     else:
-        print("No expenses recorded yet.")
+        return {"error": "No expenses recorded yet."}
 
-def stacked_bar_chart_income_expense():
+def stacked_bar_chart_income_expense(user_id):
     conn = get_connection()
     cursor = conn.cursor()
 
-    cursor.execute("SELECT date, SUM(amount) FROM transactions WHERE type = 'Income' GROUP BY date")
+    cursor.execute("SELECT date, SUM(amount) FROM transactions WHERE type = 'Income' AND user_id = ? GROUP BY date", (user_id,))
     income_rows = cursor.fetchall()
 
-    cursor.execute("SELECT date, SUM(amount) FROM transactions WHERE type = 'Expense' GROUP BY date")
+    cursor.execute("SELECT date, SUM(amount) FROM transactions WHERE type = 'Expense' AND user_id = ? GROUP BY date", (user_id,))
     expense_rows = cursor.fetchall()
-    
+
     conn.close()
 
     if income_rows and expense_rows:
@@ -81,59 +62,29 @@ def stacked_bar_chart_income_expense():
         income_amounts = [row[1] for row in income_rows]
         expense_dates = [row[0] for row in expense_rows]
         expense_amounts = [row[1] for row in expense_rows]
-
-        plt.bar(income_dates, income_amounts, label='Income')
-        plt.bar(expense_dates, expense_amounts, bottom=income_amounts, label='Expense')
-
-        plt.xlabel('Date')
-        plt.ylabel('Amount')
-        plt.title('Income vs Expenses Over Time')
-        plt.xticks(rotation=45)
-        plt.legend()
-        plt.tight_layout()
-        plt.show()
+        return {
+            "income_dates": income_dates,
+            "income_amounts": income_amounts,
+            "expense_dates": expense_dates,
+            "expense_amounts": expense_amounts
+        }
     else:
-        print("Not enough data to generate this chart.")
+        return {"error": "Not enough data to generate this chart."}
 
-def histogram_expense_distribution():
+def histogram_expense_distribution(user_id):
     conn = get_connection()
     cursor = conn.cursor()
 
-    cursor.execute("SELECT amount FROM transactions WHERE type = 'Expense'")
+    cursor.execute("SELECT amount FROM transactions WHERE type = 'Expense' AND user_id = ?", (user_id,))
     rows = cursor.fetchall()
     conn.close()
 
     if rows:
         amounts = [row[0] for row in rows]
-
-        plt.hist(amounts, bins=10)
-        plt.xlabel('Expense Amount')
-        plt.ylabel('Frequency')
-        plt.title('Expense Distribution')
-        plt.tight_layout()
-        plt.show()
+        import numpy as np
+        hist, bin_edges = np.histogram(amounts, bins=10)
+        return {"bins": bin_edges.tolist(), "counts": hist.tolist()}
     else:
-        print("No expenses recorded yet.")
+        return {"error": "No expenses recorded yet."}
 
-def visualize_data():
-    print("\n--- Visualization Menu ---")
-    print("1. Bar Chart (Spending by Category)")
-    print("2. Pie Chart (Spending by Category)")
-    print("3. Line Chart (Expenses Over Time)")
-    print("4. Stacked Bar Chart (Income vs Expenses)")
-    print("5. Histogram (Expense Distribution)")
-    
-    choice = input("Select a visualization option (1-5): ")
 
-    if choice == "1":
-        bar_chart_expense()
-    elif choice == "2":
-        pie_chart_expense()
-    elif choice == "3":
-        line_chart_expense_over_time()
-    elif choice == "4":
-        stacked_bar_chart_income_expense()
-    elif choice == "5":
-        histogram_expense_distribution()
-    else:
-        print("Invalid choice. Please select a valid option.")

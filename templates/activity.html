@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-10 col-lg-8">
+            <h2 class="text-center mb-4"><i class="fas fa-list"></i> Activity</h2>
+            {% for transaction in transactions %}
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-2 col-sm-1 text-center">
+                            {% if transaction.type == 'Income' %}
+                                <i class="fas fa-arrow-up text-success fa-2x"></i>
+                            {% else %}
+                                <i class="fas fa-arrow-down text-danger fa-2x"></i>
+                            {% endif %}
+                        </div>
+                        <div class="col-10 col-sm-7">
+                            <div class="d-flex flex-wrap gap-1 mb-2">
+                                <span class="badge {{ 'bg-success' if transaction.type == 'Income' else 'bg-danger' }}">{{ transaction.type }}</span>
+                                <span class="badge category-{{ transaction.category.lower().replace(' ', '-') }}">{{ transaction.category }}</span>
+                            </div>
+                            <p class="mb-1"><strong>Amount:</strong> ${{ "%.2f"|format(transaction.amount) }}</p>
+                            <p class="mb-1"><strong>Date:</strong> {{ transaction.date }}</p>
+                            {% if transaction.shared_with %}
+                            <p class="mb-1"><strong>Shared with:</strong> {{ transaction.shared_with }}</p>
+                            {% endif %}
+                        </div>
+                        <div class="col-12 col-sm-4 text-end mt-2 mt-sm-0">
+                            {% if transaction.receipt_path %}
+                            <img src="{{ url_for('uploaded_file', filename=transaction.receipt_path.split('/')[-1]) }}" class="img-thumbnail rounded" style="max-width: 80px; max-height: 80px;" alt="Receipt">
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            {% if not transactions %}
+            <div class="text-center mt-5">
+                <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No transactions yet. Start by adding some income or expenses!</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

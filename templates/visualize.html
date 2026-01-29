@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-10">
+            <h2 class="text-center mb-4"><i class="fas fa-chart-bar"></i> Data Visualization</h2>
+
+            <!-- Filters -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5><i class="fas fa-filter"></i> Filters</h5>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="startDate" class="form-label">Start Date</label>
+                            <input type="date" class="form-control" id="startDate">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="endDate" class="form-label">End Date</label>
+                            <input type="date" class="form-control" id="endDate">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="chartType" class="form-label">Chart Type</label>
+                            <select class="form-control" id="chartType">
+                                <option value="all">All Charts</option>
+                                <option value="category">Category Breakdown</option>
+                                <option value="time">Over Time</option>
+                                <option value="distribution">Distribution</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary mt-3" onclick="updateCharts()"><i class="fas fa-sync"></i> Update Charts</button>
+                </div>
+            </div>
+
+            <!-- Charts in Tabs -->
+            <ul class="nav nav-tabs" id="chartTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview" type="button" role="tab">Overview</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="categories-tab" data-bs-toggle="tab" data-bs-target="#categories" type="button" role="tab">Categories</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="trends-tab" data-bs-toggle="tab" data-bs-target="#trends" type="button" role="tab">Trends</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="distribution-tab" data-bs-toggle="tab" data-bs-target="#distribution" type="button" role="tab">Distribution</button>
+                </li>
+            </ul>
+            <div class="tab-content" id="chartTabsContent">
+                <div class="tab-pane fade show active" id="overview" role="tabpanel">
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5>Income vs Expenses Overview</h5>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="overviewChart" height="100"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="tab-pane fade" id="categories" role="tabpanel">
+                    <div class="row mt-4">
+                        <div class="col-12 col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5>Expenses by Category (Bar)</h5>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="barChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5>Expenses by Category (Pie)</h5>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="pieChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="tab-pane fade" id="trends" role="tabpanel">
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5>Expenses Over Time</h5>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="lineChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="tab-pane fade" id="distribution" role="tabpanel">
+                    <div class="row mt-4">
+                        <div class="col-12 col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5>Expense Distribution</h5>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="histogram"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5>Income vs Expenses Stacked</h5>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="stackedChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let charts = {};
+
+function createChart(canvasId, config) {
+    const ctx = document.getElementById(canvasId).getContext('2d');
+    if (charts[canvasId]) {
+        charts[canvasId].destroy();
+    }
+    charts[canvasId] = new Chart(ctx, config);
+}
+
+function updateCharts() {
+    const startDate = document.getElementById('startDate').value;
+    const endDate = document.getElementById('endDate').value;
+    const chartType = document.getElementById('chartType').value;
+
+    // For now, ignore filters and load all data
+    loadAllCharts();
+}
+
+function loadAllCharts() {
+    // Overview Chart - Income vs Expenses
+    Promise.all([
+        fetch('/api/bar_chart').then(r => r.json()),
+        fetch('/api/total_income').then(r => r.json()),
+        fetch('/api/pie_chart').then(r => r.json()),
+        fetch('/api/line_chart').then(r => r.json()),
+        fetch('/api/histogram').then(r => r.json()),
+        fetch('/api/stacked_chart').then(r => r.json())
+    ]).then(([barData, incomeData, pieData, lineData, histData, stackedData]) => {
+
+        // Overview: Simple bar chart of total income vs expenses
+        if (!barData.error && incomeData.total_income !== undefined) {
+            const totalExpenses = barData.amounts.reduce((a,b) => a+b, 0);
+            const totalIncome = incomeData.total_income;
+            createChart('overviewChart', {
+                type: 'bar',
+                data: {
+                    labels: ['Income', 'Expenses'],
+                    datasets: [{
+                        label: 'Amount ($)',
+                        data: [totalIncome, totalExpenses],
+                        backgroundColor: ['rgba(40, 167, 69, 0.8)', 'rgba(220, 53, 69, 0.8)'],
+                        borderColor: ['rgba(40, 167, 69, 1)', 'rgba(220, 53, 69, 1)'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false },
+                        title: { display: true, text: 'Total Income vs Expenses' }
+                    },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        // Bar Chart
+        if (!barData.error) {
+            createChart('barChart', {
+                type: 'bar',
+                data: {
+                    labels: barData.categories,
+                    datasets: [{
+                        label: 'Amount ($)',
+                        data: barData.amounts,
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.8)', 'rgba(54, 162, 235, 0.8)', 'rgba(255, 205, 86, 0.8)',
+                            'rgba(75, 192, 192, 0.8)', 'rgba(153, 102, 255, 0.8)', 'rgba(255, 159, 64, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgba(255, 99, 132, 1)', 'rgba(54, 162, 235, 1)', 'rgba(255, 205, 86, 1)',
+                            'rgba(75, 192, 192, 1)', 'rgba(153, 102, 255, 1)', 'rgba(255, 159, 64, 1)'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { title: { display: true, text: 'Expenses by Category' } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        // Pie Chart
+        if (!pieData.error) {
+            createChart('pieChart', {
+                type: 'pie',
+                data: {
+                    labels: pieData.categories,
+                    datasets: [{
+                        data: pieData.amounts,
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.8)', 'rgba(54, 162, 235, 0.8)', 'rgba(255, 205, 86, 0.8)',
+                            'rgba(75, 192, 192, 0.8)', 'rgba(153, 102, 255, 0.8)', 'rgba(255, 159, 64, 0.8)',
+                            'rgba(199, 199, 199, 0.8)', 'rgba(83, 102, 255, 0.8)', 'rgba(255, 99, 255, 0.8)'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { title: { display: true, text: 'Expense Distribution' } }
+                }
+            });
+        }
+
+        // Line Chart
+        if (!lineData.error) {
+            createChart('lineChart', {
+                type: 'line',
+                data: {
+                    labels: lineData.dates,
+                    datasets: [{
+                        label: 'Expenses ($)',
+                        data: lineData.amounts,
+                        borderColor: 'rgba(255, 99, 132, 1)',
+                        backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { title: { display: true, text: 'Expenses Over Time' } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        // Histogram
+        if (!histData.error) {
+            const labels = histData.bins.slice(0, -1).map((b, i) => `$${b.toFixed(0)} - $${histData.bins[i+1].toFixed(0)}`);
+            createChart('histogram', {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Frequency',
+                        data: histData.counts,
+                        backgroundColor: 'rgba(153, 102, 255, 0.8)',
+                        borderColor: 'rgba(153, 102, 255, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { title: { display: true, text: 'Expense Amount Distribution' } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        // Stacked Chart
+        if (!stackedData.error) {
+            const labels = [...new Set([...stackedData.income_dates, ...stackedData.expense_dates])];
+            createChart('stackedChart', {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Income ($)',
+                        data: stackedData.income_amounts,
+                        backgroundColor: 'rgba(40, 167, 69, 0.8)',
+                        borderColor: 'rgba(40, 167, 69, 1)',
+                        borderWidth: 2
+                    }, {
+                        label: 'Expenses ($)',
+                        data: stackedData.expense_amounts,
+                        backgroundColor: 'rgba(220, 53, 69, 0.8)',
+                        borderColor: 'rgba(220, 53, 69, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { title: { display: true, text: 'Income vs Expenses Over Time' } },
+                    scales: {
+                        x: { stacked: true },
+                        y: { stacked: true, beginAtZero: true }
+                    }
+                }
+            });
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadAllCharts();
+});
+</script>
+{% endblock %}
